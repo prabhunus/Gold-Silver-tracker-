@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Gold & Silver Dashboard — Chennai · Bengaluru</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060d1a;--bg2:#0a1628;--bg3:#0d1f3c;--border:#1e2d45;
+  --gold:#f5a623;--gold2:#fcd34d;--saffron:#ff6b1a;
+  --violet:#a78bfa;--violet2:#7c3aed;
+  --green:#34d399;--blue:#60a5fa;--red:#f43f5e;--pink:#e879f9;
+  --silver:#94a3b8;--silver2:#cbd5e1;
+  --text:#e2e8f0;--muted:#64748b;--dim:#334155;
+  --ch:#ff6b1a;--ch2:#fdba74;
+  --bl:#a78bfa;--bl2:#c4b5fd;
+  --radius:12px;--radius-sm:8px;
+}
+html{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:14px;line-height:1.5}
+body{min-height:100vh;background:linear-gradient(135deg,var(--bg) 0%,var(--bg2) 60%,var(--bg3) 100%)}
+
+/* TICKER */
+.ticker-wrap{overflow:hidden;background:rgba(245,166,35,0.07);border-bottom:1px solid rgba(245,166,35,0.2);padding:8px 0;position:sticky;top:0;z-index:100;backdrop-filter:blur(8px)}
+.ticker-track{display:flex;gap:0;white-space:nowrap;animation:ticker 38s linear infinite}
+.ticker-track:hover{animation-play-state:paused}
+.ticker-item{display:inline-flex;align-items:center;gap:8px;padding:0 28px;font-family:'Space Grotesk',monospace;font-size:12px;font-weight:500;border-right:1px solid var(--border)}
+.ticker-label{color:var(--muted)}
+.ticker-val{color:var(--text);font-weight:600}
+.ticker-chg.up{color:var(--green)}
+.ticker-chg.dn{color:var(--red)}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* LAYOUT */
+.shell{max-width:940px;margin:0 auto;padding:24px 14px 40px}
+
+/* HEADER */
+.hdr{margin-bottom:20px}
+.hdr-top{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.hdr h1{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;letter-spacing:-0.03em;background:linear-gradient(90deg,var(--ch),var(--gold) 45%,var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hdr p{font-size:11px;color:var(--muted);margin-top:3px;letter-spacing:0.04em}
+.updated{font-size:10px;color:var(--muted);text-align:right;line-height:1.7}
+.updated strong{color:var(--green);font-weight:600}
+
+/* TABS */
+.tab-bar{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:22px}
+.tab-btn{padding:8px 18px;border:none;background:transparent;color:var(--muted);font-family:'Inter',sans-serif;font-size:12px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;border-radius:6px 6px 0 0}
+.tab-btn:hover{color:var(--silver2);background:rgba(255,255,255,0.04)}
+.tab-btn.active{color:var(--text);font-weight:700;border-bottom-color:var(--ch);background:rgba(255,255,255,0.06)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* CITY TOGGLE */
+.city-toggle{display:flex;gap:6px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.city-toggle span{font-size:11px;color:var(--muted)}
+.ctbtn{padding:4px 14px;border-radius:20px;border:1.5px solid var(--dim);background:transparent;color:var(--muted);font-size:11px;font-weight:600;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif}
+.ctbtn.active{border-color:var(--ch);background:rgba(255,107,26,.15);color:var(--ch)}
+
+/* STAT CARDS */
+.cards{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.card{flex:1 1 130px;background:rgba(255,255,255,0.04);border:1.5px solid var(--border);border-radius:var(--radius);padding:12px 14px;transition:all .25s;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--c,transparent);opacity:.7}
+.card-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+.card-val{font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:700;color:var(--c,var(--text))}
+.card-sub{font-size:10px;color:var(--muted);margin-top:3px}
+.card-sub.up{color:var(--green)}
+.card-sub.dn{color:var(--red)}
+
+/* SPREAD PILL */
+.spread-pill{background:rgba(255,107,26,.08);border:1px solid rgba(255,107,26,.25);border-radius:var(--radius-sm);padding:9px 14px;margin-bottom:14px;font-size:12px;color:var(--ch2);line-height:1.6}
+.spread-pill strong{color:var(--ch)}
+
+/* CHART BOX */
+.chart-box{background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:var(--radius);padding:16px 12px 10px;margin-bottom:14px}
+.chart-title{font-size:11px;color:var(--muted);margin-bottom:10px;letter-spacing:.04em;text-transform:uppercase}
+.chart-box canvas{display:block;max-height:280px}
+
+/* TWO COLS */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+@media(max-width:520px){.two-col{grid-template-columns:1fr}}
+
+/* TABLE */
+.ref-box{background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:6px;overflow-x:auto}
+.ref-title{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{padding:6px 10px;text-align:left;color:var(--muted);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid rgba(30,45,69,.6);font-family:'Space Grotesk',sans-serif}
+tr:last-child td{border-bottom:none}
+
+/* CORRELATION GRID */
+.corr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:18px}
+.corr-card{background:rgba(255,255,255,0.025);border-radius:var(--radius);padding:12px 14px}
+.corr-title{font-size:11px;font-weight:700;margin-bottom:5px;display:flex;align-items:center;gap:5px}
+.corr-body{font-size:11px;color:var(--silver);line-height:1.5}
+
+/* MACRO STAT CARDS */
+.macro-cards{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+
+/* LEGEND */
+.legend{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
+.leg-item{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:10px;color:var(--silver)}
+.leg-dot{width:20px;height:2px;border-radius:2px}
+
+/* GLOSSARY */
+.gloss-intro{font-size:12px;color:var(--muted);margin-bottom:14px}
+.def-card{background:rgba(255,255,255,0.025);border-radius:var(--radius);overflow:hidden;margin-bottom:8px}
+.def-header{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;user-select:none;border:none;background:transparent;width:100%;text-align:left}
+.def-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.def-name{font-size:12px;font-weight:700;flex:1}
+.def-tag{font-size:9px;color:var(--muted);font-family:'Space Grotesk',monospace;background:rgba(255,255,255,0.06);padding:1px 6px;border-radius:4px;margin-left:6px}
+.def-arrow{color:var(--muted);font-size:12px;transition:transform .2s;margin-left:auto}
+.def-header.open .def-arrow{transform:rotate(180deg)}
+.def-body{display:none;padding:0 14px 14px;display:none}
+.def-body.open{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.def-section{background:rgba(0,0,0,0.2);border-radius:var(--radius-sm);padding:10px 12px}
+.def-section h4{font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.def-section p{font-size:11px;color:var(--silver2);line-height:1.6}
+
+/* FOOTER */
+.footer{text-align:center;font-size:9px;color:var(--dim);margin-top:18px;letter-spacing:.05em}
+.dot-sep{color:var(--dim);margin:0 4px}
+
+/* EVENTS */
+.events-list{display:flex;flex-direction:column;gap:8px}
+.ev-row{display:flex;gap:10px;align-items:flex-start}
+.ev-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.ev-text{font-size:11px;color:var(--silver2);line-height:1.5}
+.ev-date{font-weight:600;color:var(--silver)}
+
+@media(max-width:600px){.hdr h1{font-size:18px}.card-val{font-size:15px}.cards{gap:6px}}
+</style>
+</head>
+<body>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker-track" id="ticker"></div>
+</div>
+
+<div class="shell">
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="hdr-top">
+      <div>
+        <h1>Gold · Silver · Macro Dashboard</h1>
+        <p>Chennai &amp; Bengaluru &nbsp;·&nbsp; INR Rates &nbsp;·&nbsp; Global Macro &nbsp;·&nbsp; MCX Futures</p>
+      </div>
+      <div class="updated">
+        <strong>Updated: Jun 26, 2026</strong><br>
+        Source: GoodReturns / IBJA / MCX<br>
+        Excl. 3% GST &amp; making charges
+      </div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('india',this)">🇮🇳 India Rates</button>
+    <button class="tab-btn" onclick="switchTab('macro',this)">🌐 Global Macro</button>
+    <button class="tab-btn" onclick="switchTab('glossary',this)">📖 Glossary</button>
+  </div>
+
+  <!-- ══ INDIA TAB ══ -->
+  <div id="tab-india" class="tab-panel active">
+
+    <div class="city-toggle">
+      <span>Show:</span>
+      <button class="ctbtn active" onclick="setCity('both',this)">Both Cities</button>
+      <button class="ctbtn" onclick="setCity('chennai',this)">Chennai only</button>
+      <button class="ctbtn" onclick="setCity('bengaluru',this)">Bengaluru only</button>
+    </div>
+
+    <!-- STAT CARDS -->
+    <div class="cards" id="india-cards"></div>
+
+    <!-- SPREAD -->
+    <div class="spread-pill" id="spread-pill"></div>
+
+    <!-- GOLD CHART -->
+    <div class="chart-box">
+      <div class="chart-title">Gold Rate — ₹ per gram (30-day)</div>
+      <canvas id="goldChart" height="240"></canvas>
+      <div class="legend" id="gold-legend"></div>
+    </div>
+
+    <!-- SILVER + MCX -->
+    <div class="two-col">
+      <div class="chart-box">
+        <div class="chart-title">Silver — ₹ per gram</div>
+        <canvas id="silverChart" height="180"></canvas>
+      </div>
+      <div class="chart-box">
+        <div class="chart-title">MCX Gold Futures — ₹ per 10g</div>
+        <canvas id="mcxChart" height="180"></canvas>
+      </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="ref-box">
+      <div class="ref-title">Today's Quick Reference (Jun 26 · excl. GST &amp; making charges)</div>
+      <table id="ref-table">
+        <thead><tr>
+          <th>Metal</th><th>Purity</th><th>Chennai</th><th>Bengaluru</th><th>Spread</th><th>30d Change</th>
+        </tr></thead>
+        <tbody id="ref-tbody"></tbody>
+      </table>
+    </div>
+
+  </div><!-- /india -->
+
+  <!-- ══ MACRO TAB ══ -->
+  <div id="tab-macro" class="tab-panel">
+    <p style="font-size:11px;color:var(--muted);margin-bottom:16px">Global commodity &amp; macro factors · Rolling 30 days · Seed data Jun 26, 2026</p>
+
+    <div class="macro-cards" id="macro-cards"></div>
+
+    <div class="chart-box">
+      <div class="chart-title">Gold · WTI Oil · DXY · Real Rates · Breakeven (normalised overlay)</div>
+      <canvas id="macroChart" height="300"></canvas>
+      <div class="legend" id="macro-legend"></div>
+    </div>
+
+    <div class="corr-grid">
+      <div class="corr-card" style="border:1px solid rgba(96,165,250,.2)">
+        <div class="corr-title" style="color:var(--blue)"><span>↕</span> Gold ↔ DXY</div>
+        <div class="corr-body">DXY rose +3.4% (98→101.6) while gold fell −12.2%. Dollar strength makes gold costlier for foreign buyers — demand drops.</div>
+      </div>
+      <div class="corr-card" style="border:1px solid rgba(244,63,94,.2)">
+        <div class="corr-title" style="color:var(--red)"><span>↑</span> Gold ↔ Real Rates</div>
+        <div class="corr-body">10Y real yield rose +21bps (2.06%→2.27%). Higher real rates raise the opportunity cost of holding non-yielding gold.</div>
+      </div>
+      <div class="corr-card" style="border:1px solid rgba(232,121,249,.2)">
+        <div class="corr-title" style="color:var(--pink)"><span>↓</span> Gold ↔ Breakeven</div>
+        <div class="corr-body">Breakeven fell 2.55%→2.18%. Easing inflation expectations reduce gold's inflation-hedge premium significantly.</div>
+      </div>
+      <div class="corr-card" style="border:1px solid rgba(52,211,153,.2)">
+        <div class="corr-title" style="color:var(--green)"><span>⇣</span> Oil ↔ Breakeven</div>
+        <div class="corr-body">Oil's −40% drop from war peak directly lowered inflation expectations, removing a key gold support pillar.</div>
+      </div>
+    </div>
+
+    <!-- Events -->
+    <div class="ref-box" style="margin-bottom:0">
+      <div class="ref-title">Key Events</div>
+      <div class="events-list">
+        <div class="ev-row"><div class="ev-dot" style="background:#fbbf24"></div><div class="ev-text"><span class="ev-date">May 26–29</span> · Gold peaked at $4,627/oz &amp; WTI at $97/bbl on Iran conflict supply fears. DXY weak at 97.5, real rates low — gold's sweet spot.</div></div>
+        <div class="ev-row"><div class="ev-dot" style="background:#f97316"></div><div class="ev-text"><span class="ev-date">Jun 10</span> · US CPI confirmed at 4.2% YoY — highest since Apr 2023. Fed hawkishness escalates. DXY starts climbing above 99.</div></div>
+        <div class="ev-row"><div class="ev-dot" style="background:#f43f5e"></div><div class="ev-text"><span class="ev-date">Jun 16–17</span> · FOMC dot plot shifted to hike projection. Sep hike odds jumped 29%→68%. DXY broke 100.4, real rates spiked. Gold −3%.</div></div>
+        <div class="ev-row"><div class="ev-dot" style="background:#38bdf8"></div><div class="ev-text"><span class="ev-date">Jun 18–19</span> · US-Iran 60-day MOU signed in Switzerland. Hormuz reopened. Oil fell to $81 → breakeven fell to 2.28%.</div></div>
+        <div class="ev-row"><div class="ev-dot" style="background:#a78bfa"></div><div class="ev-text"><span class="ev-date">Jun 24–26</span> · DXY hit 13-month high (101.6). Gold below $4,000 first time since Nov 2025. WTI at $70 — lowest since pre-war.</div></div>
+      </div>
+    </div>
+  </div><!-- /macro -->
+
+  <!-- ══ GLOSSARY TAB ══ -->
+  <div id="tab-glossary" class="tab-panel">
+    <p class="gloss-intro">Tap any row to expand — what the parameter is, why it matters for gold, and how to read it.</p>
+    <div id="glossary-list"></div>
+  </div>
+
+  <div class="footer">
+    Sources <span class="dot-sep">·</span> GoodReturns.in <span class="dot-sep">·</span> IBJA (India Bullion &amp; Jewellers Association) <span class="dot-sep">·</span> MCX India <span class="dot-sep">·</span> Trading Economics <span class="dot-sep">·</span> FRED / St. Louis Fed <span class="dot-sep">·</span> World Gold Council <span class="dot-sep">·</span> Oilprice.com
+    <br>Seed data updated Jun 26, 2026 &nbsp;·&nbsp; Rates exclude 3% GST &amp; jewellery making charges &nbsp;·&nbsp; Not investment advice
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════════
+const INDIA = [
+  {date:"May 26",ch24:15020,ch22:13770,bl24:14890,bl22:13650,silver:258,mcx:150200},
+  {date:"May 27",ch24:15080,ch22:13820,bl24:14950,bl22:13700,silver:262,mcx:150800},
+  {date:"May 28",ch24:15200,ch22:13930,bl24:15070,bl22:13810,silver:268,mcx:152000},
+  {date:"May 29",ch24:15300,ch22:14020,bl24:15170,bl22:13900,silver:271,mcx:153000},
+  {date:"Jun 2", ch24:15220,ch22:13950,bl24:15090,bl22:13830,silver:267,mcx:152200},
+  {date:"Jun 3", ch24:15140,ch22:13880,bl24:15010,bl22:13760,silver:264,mcx:151400},
+  {date:"Jun 4", ch24:15060,ch22:13800,bl24:14930,bl22:13680,silver:261,mcx:150600},
+  {date:"Jun 5", ch24:14980,ch22:13730,bl24:14850,bl22:13610,silver:258,mcx:149800},
+  {date:"Jun 6", ch24:14900,ch22:13660,bl24:14770,bl22:13540,silver:255,mcx:149000},
+  {date:"Jun 9", ch24:14820,ch22:13590,bl24:14690,bl22:13470,silver:252,mcx:148200},
+  {date:"Jun 10",ch24:14760,ch22:13530,bl24:14630,bl22:13410,silver:250,mcx:147600},
+  {date:"Jun 11",ch24:14680,ch22:13460,bl24:14550,bl22:13340,silver:247,mcx:146800},
+  {date:"Jun 12",ch24:14600,ch22:13390,bl24:14470,bl22:13270,silver:244,mcx:146000},
+  {date:"Jun 13",ch24:14520,ch22:13320,bl24:14390,bl22:13200,silver:241,mcx:145200},
+  {date:"Jun 16",ch24:14450,ch22:13250,bl24:14320,bl22:13130,silver:239,mcx:144500},
+  {date:"Jun 17",ch24:14280,ch22:13090,bl24:14150,bl22:12970,silver:233,mcx:142800},
+  {date:"Jun 18",ch24:14050,ch22:12880,bl24:13920,bl22:12760,silver:225,mcx:140500},
+  {date:"Jun 19",ch24:13980,ch22:12810,bl24:13850,bl22:12690,silver:223,mcx:139800},
+  {date:"Jun 20",ch24:13890,ch22:12730,bl24:13760,bl22:12610,silver:220,mcx:138900},
+  {date:"Jun 23",ch24:13780,ch22:12630,bl24:13650,bl22:12510,silver:217,mcx:137800},
+  {date:"Jun 24",ch24:13520,ch22:12390,bl24:13390,bl22:12270,silver:213,mcx:135200},
+  {date:"Jun 25",ch24:14335,ch22:13140,bl24:14133,bl22:12955,silver:235,mcx:140672},
+  {date:"Jun 26",ch24:14334,ch22:13139,bl24:14133,bl22:12955,silver:235,mcx:140672},
+];
+
+const MACRO = [
+  {date:"May 26",gold:4566,oil:92,dxy:98.1,real:2.06,bei:2.48},
+  {date:"May 27",gold:4590,oil:94,dxy:97.8,real:2.04,bei:2.51},
+  {date:"May 28",gold:4612,oil:97,dxy:97.5,real:2.02,bei:2.54},
+  {date:"May 29",gold:4627,oil:95,dxy:97.6,real:2.01,bei:2.55},
+  {date:"Jun 2", gold:4601,oil:96,dxy:97.9,real:2.03,bei:2.52},
+  {date:"Jun 3", gold:4578,oil:94,dxy:98.2,real:2.05,bei:2.50},
+  {date:"Jun 4", gold:4554,oil:92,dxy:98.4,real:2.07,bei:2.49},
+  {date:"Jun 5", gold:4531,oil:91,dxy:98.6,real:2.08,bei:2.47},
+  {date:"Jun 6", gold:4510,oil:90,dxy:98.7,real:2.09,bei:2.46},
+  {date:"Jun 9", gold:4490,oil:88,dxy:98.9,real:2.10,bei:2.45},
+  {date:"Jun 10",gold:4468,oil:89,dxy:99.1,real:2.11,bei:2.44},
+  {date:"Jun 11",gold:4440,oil:87,dxy:99.3,real:2.13,bei:2.42},
+  {date:"Jun 12",gold:4415,oil:86,dxy:99.5,real:2.14,bei:2.41},
+  {date:"Jun 13",gold:4389,oil:85,dxy:99.6,real:2.15,bei:2.40},
+  {date:"Jun 16",gold:4362,oil:86,dxy:99.8,real:2.17,bei:2.38},
+  {date:"Jun 17",gold:4283,oil:84,dxy:100.4,real:2.21,bei:2.33},
+  {date:"Jun 18",gold:4197,oil:81,dxy:100.8,real:2.23,bei:2.28},
+  {date:"Jun 19",gold:4165,oil:83,dxy:100.9,real:2.24,bei:2.27},
+  {date:"Jun 20",gold:4124,oil:79,dxy:101.0,real:2.25,bei:2.24},
+  {date:"Jun 23",gold:4098,oil:73,dxy:101.2,real:2.26,bei:2.21},
+  {date:"Jun 24",gold:3987,oil:70,dxy:101.6,real:2.27,bei:2.19},
+  {date:"Jun 25",gold:4010,oil:70,dxy:101.4,real:2.27,bei:2.18},
+  {date:"Jun 26",gold:4010,oil:70,dxy:101.4,real:2.27,bei:2.18},
+];
+
+const DEFS = [
+  {color:"#f5a623",label:"Gold Spot Price ($/oz)",tag:"XAU/USD",
+   what:"Real-time price to buy one troy ounce (~31.1g) of pure gold for immediate delivery. Set by global OTC markets — London, New York, Shanghai — nearly 24/7.",
+   why:"Gold's 'fear gauge' and inflation hedge. When confidence in currencies or governments falls, people buy gold. When bonds offer real returns, they sell it.",
+   read:"Rising = fear/uncertainty. Falling = confidence in economy, stronger dollar, or rising real interest rates making bonds more attractive than gold."},
+  {color:"#34d399",label:"WTI Crude Oil ($/bbl)",tag:"West Texas Intermediate",
+   what:"Price of one barrel (159L) of US light sweet crude, delivered at Cushing, Oklahoma — the North American oil benchmark and a key global reference price.",
+   why:"Oil feeds into every price in the economy. Higher oil = higher inflation = central banks hike rates = pressure on gold.",
+   read:"Rising oil → higher inflation fears → often lifts gold. Oil crashing (−40% on Iran deal) eases inflation fears and removes one of gold's key supports."},
+  {color:"#60a5fa",label:"DXY — US Dollar Index",tag:"ICE Dollar Index",
+   what:"Weighted basket of USD vs 6 currencies: Euro (57.6%), Yen (13.6%), GBP (11.9%), CAD (9.1%), SEK (4.2%), CHF (3.6%). Base = 100, set in 1973.",
+   why:"Gold is priced in dollars globally. When the dollar strengthens, gold automatically costs more for foreign buyers — demand drops, price falls.",
+   read:"DXY > 100 = dollar stronger than 1973 baseline. Rising DXY → gold falls. Currently at a 13-month high — a direct headwind for gold."},
+  {color:"#f43f5e",label:"10-Year Real Interest Rate (%)",tag:"10Y TIPS Yield / DFII10",
+   what:"Yield on 10-year US Treasury after stripping out inflation — what you actually earn in real purchasing power. From TIPS (Inflation-Protected Securities).",
+   why:"Gold's most direct rival. Gold pays zero yield. Negative/low real rates = gold shines. Rising real rates = bonds rewarding = gold loses appeal.",
+   read:"Real rate < 0% = gold's golden era (2020–22). Rising now (2.27%) = gold under pressure. Each +10bps historically knocks ~1–2% off gold prices."},
+  {color:"#e879f9",label:"10-Year Breakeven Inflation (%)",tag:"T10YIE — FRED",
+   what:"Gap between nominal 10Y Treasury yield and 10Y TIPS yield — the market's live collective bet on average annual inflation over the next 10 years.",
+   why:"Gold's core identity is as an inflation hedge. High breakevens = inflation fear = gold rises. Falling breakevens = hedge premium shrinks.",
+   read:"Above 2.5% = supportive for gold. Falling (2.55%→2.18%) = oil crash cooling inflation bets, undercutting gold. Leads gold by 2–4 weeks."},
+  {color:"#ff6b1a",label:"Chennai Gold Rate (₹/gram)",tag:"Tamil Nadu · GoodReturns / IBJA",
+   what:"Daily spot rate for 24K (99.9% pure) and 22K (91.6% pure) gold in Chennai, sourced from local jewellers association and GoodReturns.in.",
+   why:"Chennai carries a ₹150–300/gram premium over national average due to high local demand (T Nagar, Pondy Bazaar) and Tamil Nadu state levies.",
+   read:"Higher than Bengaluru on most days. Excludes 3% GST and jewellery making charges. 24K = investment grade. 22K = jewellery standard."},
+  {color:"#a78bfa",label:"Bengaluru Gold Rate (₹/gram)",tag:"Karnataka · GoodReturns / IBJA",
+   what:"Daily spot rate for 24K and 22K gold in Bengaluru, closely tracking the national IBJA benchmark with minor Karnataka logistics premium.",
+   why:"Bengaluru mirrors the national average most closely among metros. Difference from Chennai mainly reflects local jewellers association rates and state levies.",
+   read:"Usually ₹100–200/gram below Chennai. Excludes GST and making charges. Compare spread daily to spot arbitrage or travel-buying opportunities."},
+  {color:"#94a3b8",label:"Silver Rate (₹/gram)",tag:"India National · GoodReturns / MCX",
+   what:"Daily spot rate for silver in India per gram (national average). Sourced from MCX spot and GoodReturns.in.",
+   why:"Silver is India's second-most traded precious metal. Tracks gold broadly but is more volatile due to industrial demand — solar panels, EVs, electronics make up 50%+ of demand.",
+   read:"Currently ₹235/g. Silver amplifies gold's moves — falls harder in risk-off, rallies harder in risk-on. Gold-to-silver ratio (~60x now) signals relative value."},
+  {color:"#fcd34d",label:"MCX Gold Futures (₹/10g)",tag:"Multi Commodity Exchange — Near Month",
+   what:"Price of the near-month MCX gold futures contract per 10 grams in INR. MCX is India's primary commodity derivatives exchange.",
+   why:"MCX futures incorporate the spot price, USD/INR rate, import duty (15%), and carrying cost. Jewellers and traders use it to hedge inventory exposure.",
+   read:"Usually trades at a small premium to spot. Discount (backwardation) signals near-term demand surge. Today: ₹1,40,672/10g (Aug contract)."},
+];
+
+// ══════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════
+const inr = v => '₹' + Number(v).toLocaleString('en-IN');
+const usd = v => '$' + Number(v).toLocaleString('en-US');
+const pct = v => (v >= 0 ? '+' : '') + v + '%';
+const chgPct = (arr, key) => {
+  const f = arr[0][key], l = arr[arr.length-1][key];
+  return ((l-f)/f*100).toFixed(1);
+};
+
+const CHART_DEFAULTS = {
+  responsive:true, maintainAspectRatio:false,
+  plugins:{legend:{display:false},tooltip:{
+    backgroundColor:'#0a1628', borderColor:'#1e3a5f', borderWidth:1,
+    titleColor:'#64748b', bodyColor:'#e2e8f0', padding:10,
+    titleFont:{family:"'Space Grotesk',sans-serif",size:11},
+    bodyFont:{family:"'Space Grotesk',sans-serif",size:12},
+  }},
+  scales:{
+    x:{grid:{color:'#1a2a40'},ticks:{color:'#64748b',font:{size:10},maxRotation:0},border:{color:'#1e2d45'}},
+    y:{grid:{color:'#1a2a40'},ticks:{color:'#64748b',font:{size:10}},border:{display:false}},
+  },
+  interaction:{mode:'index',intersect:false},
+  elements:{point:{radius:0,hoverRadius:4}},
+};
+
+function makeGrad(ctx, color, alpha1=0.2, alpha2=0) {
+  const g = ctx.createLinearGradient(0,0,0,300);
+  g.addColorStop(0, color.replace(')',`,${alpha1})`).replace('rgb','rgba'));
+  g.addColorStop(1, color.replace(')',`,${alpha2})`).replace('rgb','rgba'));
+  return g;
+}
+
+function hexToRgb(hex){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return `rgb(${r},${g},${b})`;
+}
+function gradFromHex(ctx,hex,a1=0.18,a2=0){
+  const g=ctx.createLinearGradient(0,0,0,300);
+  const [r,gv,b]=[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];
+  g.addColorStop(0,`rgba(${r},${gv},${b},${a1})`);
+  g.addColorStop(1,`rgba(${r},${gv},${b},${a2})`);
+  return g;
+}
+
+// ══════════════════════════════════════════════════
+// TICKER
+// ══════════════════════════════════════════════════
+function buildTicker() {
+  const last = INDIA[INDIA.length-1], mlast = MACRO[MACRO.length-1];
+  const items = [
+    {label:'Chennai 24K', val:`${inr(last.ch24)}/g`, chg:chgPct(INDIA,'ch24'), up:false},
+    {label:'Chennai 22K', val:`${inr(last.ch22)}/g`, chg:chgPct(INDIA,'ch22'), up:false},
+    {label:'Bengaluru 24K', val:`${inr(last.bl24)}/g`, chg:chgPct(INDIA,'bl24'), up:false},
+    {label:'Bengaluru 22K', val:`${inr(last.bl22)}/g`, chg:chgPct(INDIA,'bl22'), up:false},
+    {label:'Silver', val:`${inr(last.silver)}/g`, chg:chgPct(INDIA,'silver'), up:false},
+    {label:'MCX Gold Aug', val:`${inr(last.mcx)}/10g`, chg:chgPct(INDIA,'mcx'), up:false},
+    {label:'Gold Spot', val:`${usd(mlast.gold)}/oz`, chg:chgPct(MACRO,'gold'), up:false},
+    {label:'WTI Oil', val:`${usd(mlast.oil)}/bbl`, chg:chgPct(MACRO,'oil'), up:false},
+    {label:'DXY', val:mlast.dxy.toFixed(1), chg:chgPct(MACRO,'dxy'), up:true},
+    {label:'10Y Real Rate', val:`${mlast.real.toFixed(2)}%`, chg:chgPct(MACRO,'real'), up:false},
+    {label:'Breakeven', val:`${mlast.bei.toFixed(2)}%`, chg:chgPct(MACRO,'bei'), up:false},
+  ];
+  const html = items.map(it => {
+    const isUp = parseFloat(it.chg) > 0;
+    const clr = it.up ? (isUp ? 'up' : 'dn') : (isUp ? 'dn' : 'up');
+    return `<div class="ticker-item">
+      <span class="ticker-label">${it.label}</span>
+      <span class="ticker-val">${it.val}</span>
+      <span class="ticker-chg ${clr}">${pct(it.chg)}%</span>
+    </div>`;
+  }).join('');
+  // duplicate for seamless loop
+  document.getElementById('ticker').innerHTML = html + html;
+}
+
+// ══════════════════════════════════════════════════
+// INDIA TAB
+// ══════════════════════════════════════════════════
+let currentCity = 'both';
+let goldChartInst = null;
+
+function buildIndiaCards() {
+  const last = INDIA[INDIA.length-1];
+  const cardDefs = [
+    {label:'Chennai 24K', val:`${inr(last.ch24)}/g`, sub:`${pct(chgPct(INDIA,'ch24'))} (30d)`, color:'#ff6b1a', city:'chennai'},
+    {label:'Chennai 22K', val:`${inr(last.ch22)}/g`, sub:`${pct(chgPct(INDIA,'ch22'))} (30d)`, color:'#fdba74', city:'chennai'},
+    {label:'Bengaluru 24K', val:`${inr(last.bl24)}/g`, sub:`${pct(chgPct(INDIA,'bl24'))} (30d)`, color:'#a78bfa', city:'bengaluru'},
+    {label:'Bengaluru 22K', val:`${inr(last.bl22)}/g`, sub:`${pct(chgPct(INDIA,'bl22'))} (30d)`, color:'#c4b5fd', city:'bengaluru'},
+    {label:'Silver', val:`${inr(last.silver)}/g`, sub:`${pct(chgPct(INDIA,'silver'))} (30d)`, color:'#94a3b8', city:'both'},
+    {label:'MCX Futures', val:`${inr(last.mcx)}/10g`, sub:'Aug contract', color:'#fcd34d', city:'both'},
+  ];
+  const el = document.getElementById('india-cards');
+  el.innerHTML = cardDefs.filter(c => currentCity==='both'||c.city==='both'||c.city===currentCity)
+    .map(c => {
+      const neg = parseFloat(c.sub) < 0;
+      return `<div class="card" style="--c:${c.color}">
+        <div class="card-label">${c.label}</div>
+        <div class="card-val">${c.val}</div>
+        <div class="card-sub ${neg?'dn':'up'}">${c.sub}</div>
+      </div>`;
+    }).join('');
+}
+
+function buildSpread() {
+  const last = INDIA[INDIA.length-1];
+  const d24 = last.ch24 - last.bl24, d22 = last.ch22 - last.bl22;
+  document.getElementById('spread-pill').innerHTML =
+    `📍 <strong>City spread today:</strong> Chennai 24K is ₹${d24}/gram more than Bengaluru 24K &nbsp;·&nbsp; 22K spread: ₹${d22}/gram &nbsp;&nbsp;<span style="color:var(--muted)">Reflects local jewellers association rates + state levies</span>`;
+  document.getElementById('spread-pill').style.display = currentCity==='both' ? '' : 'none';
+}
+
+function buildGoldChart() {
+  const labels = INDIA.map(d => d.date);
+  const datasets = [];
+  const ctx = document.getElementById('goldChart').getContext('2d');
+
+  if (currentCity !== 'bengaluru') {
+    datasets.push({label:'Chennai 24K',data:INDIA.map(d=>d.ch24),borderColor:'#ff6b1a',backgroundColor:gradFromHex(ctx,'#ff6b1a'),fill:true,tension:.35,borderWidth:2});
+    datasets.push({label:'Chennai 22K',data:INDIA.map(d=>d.ch22),borderColor:'#fdba74',backgroundColor:gradFromHex(ctx,'#fdba74',0.1),fill:true,tension:.35,borderWidth:2});
+  }
+  if (currentCity !== 'chennai') {
+    datasets.push({label:'Bengaluru 24K',data:INDIA.map(d=>d.bl24),borderColor:'#a78bfa',backgroundColor:gradFromHex(ctx,'#a78bfa'),fill:true,tension:.35,borderWidth:2,borderDash:[6,3]});
+    datasets.push({label:'Bengaluru 22K',data:INDIA.map(d=>d.bl22),borderColor:'#c4b5fd',backgroundColor:gradFromHex(ctx,'#c4b5fd',0.08),fill:true,tension:.35,borderWidth:2,borderDash:[6,3]});
+  }
+
+  if (goldChartInst) goldChartInst.destroy();
+  goldChartInst = new Chart(ctx, {
+    type:'line', data:{labels,datasets},
+    options:{...CHART_DEFAULTS,
+      scales:{...CHART_DEFAULTS.scales,
+        y:{...CHART_DEFAULTS.scales.y,ticks:{...CHART_DEFAULTS.scales.y.ticks,callback:v=>`₹${(v/1000).toFixed(0)}k`}}
+      },
+      plugins:{...CHART_DEFAULTS.plugins,tooltip:{...CHART_DEFAULTS.plugins.tooltip,callbacks:{label:ctx=>`${ctx.dataset.label}: ₹${ctx.parsed.y.toLocaleString('en-IN')}/g`}}}
+    }
+  });
+
+  // Legend
+  document.getElementById('gold-legend').innerHTML = datasets.map(ds =>
+    `<div class="leg-item"><div class="leg-dot" style="background:${ds.borderColor}"></div>${ds.label}</div>`
+  ).join('');
+}
+
+function buildSilverChart() {
+  const ctx = document.getElementById('silverChart').getContext('2d');
+  new Chart(ctx, {type:'line',data:{
+    labels:INDIA.map(d=>d.date),
+    datasets:[{label:'Silver ₹/g',data:INDIA.map(d=>d.silver),borderColor:'#94a3b8',backgroundColor:gradFromHex(ctx,'#94a3b8'),fill:true,tension:.35,borderWidth:2}]
+  },options:{...CHART_DEFAULTS,scales:{...CHART_DEFAULTS.scales,y:{...CHART_DEFAULTS.scales.y,ticks:{...CHART_DEFAULTS.scales.y.ticks,callback:v=>`₹${v}`}}},plugins:{...CHART_DEFAULTS.plugins,tooltip:{...CHART_DEFAULTS.plugins.tooltip,callbacks:{label:c=>`Silver: ₹${c.parsed.y}/g`}}}}});
+}
+
+function buildMcxChart() {
+  const ctx = document.getElementById('mcxChart').getContext('2d');
+  new Chart(ctx, {type:'line',data:{
+    labels:INDIA.map(d=>d.date),
+    datasets:[{label:'MCX ₹/10g',data:INDIA.map(d=>d.mcx),borderColor:'#fcd34d',backgroundColor:gradFromHex(ctx,'#fcd34d'),fill:true,tension:.35,borderWidth:2}]
+  },options:{...CHART_DEFAULTS,scales:{...CHART_DEFAULTS.scales,y:{...CHART_DEFAULTS.scales.y,ticks:{...CHART_DEFAULTS.scales.y.ticks,callback:v=>`₹${(v/1000).toFixed(0)}k`}}},plugins:{...CHART_DEFAULTS.plugins,tooltip:{...CHART_DEFAULTS.plugins.tooltip,callbacks:{label:c=>`MCX: ₹${c.parsed.y.toLocaleString('en-IN')}/10g`}}}}});
+}
+
+function buildRefTable() {
+  const last = INDIA[INDIA.length-1], first = INDIA[0];
+  const rows = [
+    {metal:'Gold',purity:'24K (99.9%)',ch:last.ch24,bl:last.bl24,chg:chgPct(INDIA,'ch24'),color:'#f5a623'},
+    {metal:'Gold',purity:'22K (91.6%)',ch:last.ch22,bl:last.bl22,chg:chgPct(INDIA,'ch22'),color:'#ff6b1a'},
+    {metal:'Silver',purity:'Fine (99.9%)',ch:last.silver,bl:last.silver,chg:chgPct(INDIA,'silver'),color:'#94a3b8',noSpread:true},
+    {metal:'MCX Futures',purity:'Gold Aug',ch:null,bl:null,mcx:last.mcx,chg:chgPct(INDIA,'mcx'),color:'#fcd34d',mcxRow:true},
+  ];
+  document.getElementById('ref-tbody').innerHTML = rows.map(r => {
+    const neg = parseFloat(r.chg) < 0;
+    const spread = r.noSpread ? '—' : `+₹${r.ch-r.bl}/g`;
+    if (r.mcxRow) return `<tr>
+      <td style="color:${r.color};font-weight:700">${r.metal}</td>
+      <td style="color:var(--muted)">${r.purity}</td>
+      <td colspan="2" style="color:var(--text);font-weight:600">${inr(r.mcx)}/10g</td>
+      <td style="color:var(--muted)">—</td>
+      <td style="color:${neg?'#f87171':'#34d399'};font-weight:600">${pct(r.chg)}</td>
+    </tr>`;
+    return `<tr>
+      <td style="color:${r.color};font-weight:700">${r.metal}</td>
+      <td style="color:var(--muted)">${r.purity}</td>
+      <td style="color:var(--text);font-weight:600">${inr(r.ch)}/g</td>
+      <td style="color:var(--text);font-weight:600">${r.noSpread ? inr(r.ch)+'/g' : inr(r.bl)+'/g'}</td>
+      <td style="color:${r.noSpread?'var(--muted)':'#ff6b1a'}">${spread}</td>
+      <td style="color:${neg?'#f87171':'#34d399'};font-weight:600">${pct(r.chg)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function setCity(c, btn) {
+  currentCity = c;
+  document.querySelectorAll('.ctbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  buildIndiaCards();
+  buildSpread();
+  buildGoldChart();
+}
+
+// ══════════════════════════════════════════════════
+// MACRO TAB
+// ══════════════════════════════════════════════════
+function buildMacroCards() {
+  const cards = [
+    {label:'Gold',val:`${usd(MACRO[MACRO.length-1].gold)}/oz`,sub:`${pct(chgPct(MACRO,'gold'))} (30d)`,color:'#f5a623',neg:true},
+    {label:'WTI Oil',val:`${usd(MACRO[MACRO.length-1].oil)}/bbl`,sub:`${pct(chgPct(MACRO,'oil'))} (30d)`,color:'#34d399',neg:true},
+    {label:'DXY',val:MACRO[MACRO.length-1].dxy.toFixed(1),sub:`${pct(chgPct(MACRO,'dxy'))} (30d)`,color:'#60a5fa',neg:false},
+    {label:'10Y Real',val:`${MACRO[MACRO.length-1].real.toFixed(2)}%`,sub:`from ${MACRO[0].real.toFixed(2)}%`,color:'#f43f5e',neg:false},
+    {label:'Breakeven',val:`${MACRO[MACRO.length-1].bei.toFixed(2)}%`,sub:`from ${MACRO[0].bei.toFixed(2)}%`,color:'#e879f9',neg:true},
+  ];
+  document.getElementById('macro-cards').innerHTML = cards.map(c => {
+    const chgNum = parseFloat(c.sub);
+    const isNeg = c.neg ? chgNum < 0 : false;
+    return `<div class="card" style="--c:${c.color}">
+      <div class="card-label">${c.label}</div>
+      <div class="card-val">${c.val}</div>
+      <div class="card-sub ${isNeg?'dn':'up'}">${c.sub}</div>
+    </div>`;
+  }).join('');
+}
+
+function buildMacroChart() {
+  const labels = MACRO.map(d => d.date);
+  const ctx = document.getElementById('macroChart').getContext('2d');
+
+  // Normalise each series to 0–100 for overlay
+  function norm(arr, key) {
+    const vals = arr.map(d => d[key]);
+    const mn = Math.min(...vals), mx = Math.max(...vals);
+    return vals.map(v => ((v-mn)/(mx-mn)*100).toFixed(2));
+  }
+
+  const series = [
+    {label:'Gold ($/oz)', key:'gold', color:'#f5a623'},
+    {label:'WTI Oil ($/bbl)', key:'oil', color:'#34d399'},
+    {label:'DXY', key:'dxy', color:'#60a5fa'},
+    {label:'10Y Real Rate (%)', key:'real', color:'#f43f5e'},
+    {label:'10Y Breakeven (%)', key:'bei', color:'#e879f9'},
+  ];
+
+  const datasets = series.map((s,i) => ({
+    label: s.label,
+    data: norm(MACRO, s.key),
+    borderColor: s.color,
+    backgroundColor: gradFromHex(ctx, s.color, i<2?0.1:0),
+    fill: i<2,
+    tension:.4,
+    borderWidth: 2,
+    borderDash: i>=2 ? [i===2?6:3, i===4?4:3] : [],
+  }));
+
+  new Chart(ctx, {
+    type:'line', data:{labels, datasets},
+    options:{...CHART_DEFAULTS,
+      scales:{...CHART_DEFAULTS.scales,
+        y:{...CHART_DEFAULTS.scales.y,min:0,max:100,ticks:{...CHART_DEFAULTS.scales.y.ticks,callback:v=>`${v}%`},title:{display:true,text:'Normalised (0–100)',color:'#334155',font:{size:9}}}
+      },
+      plugins:{...CHART_DEFAULTS.plugins,
+        tooltip:{...CHART_DEFAULTS.plugins.tooltip,callbacks:{
+          label:c => {
+            const raw = MACRO[c.dataIndex][series[c.datasetIndex].key];
+            const s = series[c.datasetIndex];
+            const fmt = s.key==='gold'?`$${raw.toLocaleString()}/oz`:s.key==='oil'?`$${raw}/bbl`:s.key==='dxy'?raw.toFixed(1):`${raw.toFixed(2)}%`;
+            return `${s.label}: ${fmt}`;
+          }
+        }}
+      }
+    }
+  });
+
+  // annotation lines for events
+  document.getElementById('macro-legend').innerHTML = series.map(s =>
+    `<div class="leg-item"><div class="leg-dot" style="background:${s.color}"></div>${s.label}</div>`
+  ).join('');
+}
+
+// ══════════════════════════════════════════════════
+// GLOSSARY
+// ══════════════════════════════════════════════════
+function buildGlossary() {
+  document.getElementById('glossary-list').innerHTML = DEFS.map((d,i) => `
+    <div class="def-card" style="border:1px solid ${d.color}33">
+      <button class="def-header" onclick="toggleDef(${i},this)">
+        <div class="def-dot" style="background:${d.color}"></div>
+        <span class="def-name" style="color:${d.color}">${d.label}</span>
+        <span class="def-tag">${d.tag}</span>
+        <span class="def-arrow">▾</span>
+      </button>
+      <div class="def-body" id="def-body-${i}">
+        <div class="def-section"><h4>📌 What it is</h4><p>${d.what}</p></div>
+        <div class="def-section"><h4>💡 Why it matters</h4><p>${d.why}</p></div>
+        <div class="def-section"><h4>📊 How to read it</h4><p>${d.read}</p></div>
+      </div>
+    </div>`).join('');
+}
+
+function toggleDef(i, btn) {
+  const body = document.getElementById(`def-body-${i}`);
+  const open = body.classList.toggle('open');
+  btn.classList.toggle('open', open);
+}
+
+// ══════════════════════════════════════════════════
+// TAB SWITCHING
+// ══════════════════════════════════════════════════
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`tab-${name}`).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ══════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  buildTicker();
+  buildIndiaCards();
+  buildSpread();
+  buildGoldChart();
+  buildSilverChart();
+  buildMcxChart();
+  buildRefTable();
+  buildMacroCards();
+  buildMacroChart();
+  buildGlossary();
+});
+</script>
+</body>
+</html>
